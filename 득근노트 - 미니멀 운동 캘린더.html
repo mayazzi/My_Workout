@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>득근노트 - 미니멀 운동 캘린더</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <style>
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      background-color: #F5F6F8;
+      color: #191F28;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .clean-card {
+      background-color: #FFFFFF;
+      border-radius: 22px;
+      border: 1px solid #EAECEF;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.025);
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in {
+      animation: fadeSlideUp 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-24">
+
+  <!-- Toast Message -->
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-200 translate-y-2">
+    <div class="bg-[#22252A] text-white px-4 py-2.5 rounded-full shadow-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap">
+      <span id="toastText">기록이 저장되었습니다</span>
+    </div>
+  </div>
+
+  <!-- Mobile-First Centered Container -->
+  <main class="max-w-[440px] mx-auto px-4 pt-5 space-y-5">
+
+    <!-- 1. TOP CALENDAR CARD -->
+    <section class="clean-card p-5">
+      <!-- Month Header -->
+      <div class="flex items-center justify-between mb-4 px-1">
+        <h1 id="calendarMonthLabel" class="text-[17px] font-bold tracking-tight text-[#191F28]">
+          2026년 11월
+        </h1>
+        <div class="flex items-center gap-1">
+          <button onclick="changeMonth(-1)" aria-label="이전 달" class="w-8 h-8 rounded-full hover:bg-gray-100 active:bg-gray-200 flex items-center justify-center text-gray-600 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <button onclick="changeMonth(1)" aria-label="다음 달" class="w-8 h-8 rounded-full hover:bg-gray-100 active:bg-gray-200 flex items-center justify-center text-gray-600 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Days of Week -->
+      <div class="grid grid-cols-7 text-center text-xs font-medium text-gray-400 mb-2">
+        <div>일</div>
+        <div>월</div>
+        <div>화</div>
+        <div>수</div>
+        <div>목</div>
+        <div>금</div>
+        <div>토</div>
+      </div>
+
+      <!-- Calendar Dates Grid -->
+      <div id="calendarGrid" class="grid grid-cols-7 gap-y-1.5 text-center">
+        <!-- Dynamically populated -->
+      </div>
+    </section>
+
+    <!-- 2. SELECTED DATE WORKOUT LIST CARD -->
+    <section class="space-y-2.5">
+      <div class="flex items-center justify-between px-1">
+        <div class="flex items-center gap-2">
+          <h2 id="selectedDateTitle" class="text-[15px] font-bold text-[#191F28]">11월 25일 기록</h2>
+          <span id="itemCountBadge" class="text-xs font-semibold text-[#6941C6] bg-[#F3EFFE] px-2 py-0.5 rounded-full">5개</span>
+        </div>
+        <button onclick="openMemoModal()" class="text-xs font-semibold text-gray-500 hover:text-[#6941C6] transition flex items-center gap-1">
+          <span>+ 메모 붙여넣기</span>
+        </button>
+      </div>
+
+      <div id="workoutListCard" class="clean-card divide-y divide-gray-100 overflow-hidden animate-in">
+        <!-- Dynamically populated workout rows -->
+      </div>
+    </section>
+
+    <!-- 3. COMPACT QUICK MEMO INPUT BOX -->
+    <section class="clean-card p-4">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-bold text-gray-700">빠른 메모 기록</span>
+        <button onclick="fillSampleText()" class="text-[11px] font-semibold text-[#6941C6] hover:underline">
+          예시 채우기
+        </button>
+      </div>
+      <textarea
+        id="quickMemoInput"
+        rows="3"
+        class="w-full rounded-xl bg-[#F8F9FA] border border-gray-200 focus:border-[#6941C6] focus:bg-white focus:outline-none p-3 text-[13px] leading-relaxed text-gray-800 placeholder:text-gray-400 transition resize-none"
+        placeholder="예: 11/25&#10;불스스, 스미스머신 숄프 +5kg&#10;체프 +10kg, 컨벤셔널 데드 -25kg"
+      ></textarea>
+      <div class="mt-2.5 flex items-center justify-between gap-2">
+        <button onclick="resetToDefault()" class="text-[11px] text-gray-400 hover:text-gray-600 px-2 py-1.5">
+          초기화
+        </button>
+        <button
+          onclick="saveMemoInput('quickMemoInput')"
+          class="px-4 py-2 rounded-xl bg-[#6941C6] hover:bg-[#5B35B2] active:scale-[0.98] text-white text-xs font-bold transition shadow-xs"
+        >
+          기록 추가
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Floating Add Button -->
+  <button
+    onclick="openMemoModal()"
+    aria-label="운동 메모 추가"
+    class="fixed bottom-6 right-6 w-13 h-13 p-3.5 rounded-full bg-[#6941C6] hover:bg-[#5B35B2] active:scale-95 text-white shadow-lg shadow-purple-900/20 flex items-center justify-center transition z-30"
+  >
+    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+    </svg>
+  </button>
+
+  <!-- Bottom Sheet / Modal for Paste & Edit -->
+  <div id="memoModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/35 backdrop-blur-[1px]">
+    <div class="bg-white w-full max-w-[440px] rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl animate-in">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-bold text-[#191F28]">운동 메모 붙여넣기</h3>
+        <button onclick="closeMemoModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 text-sm">✕</button>
+      </div>
+      <p class="text-xs text-gray-500 mb-3">
+        날짜(<span class="font-semibold text-gray-700">11/25</span>)와 운동명, 중량(<span class="font-semibold text-gray-700">+5kg, -25kg</span>)을 자유롭게 입력하세요. 날짜를 생략하면 현재 선택된 날짜(<span id="modalTargetDateText" class="font-semibold text-[#6941C6]">11/25</span>)에 저장됩니다.
+      </p>
+      <textarea
+        id="modalMemoInput"
+        rows="5"
+        class="w-full rounded-2xl bg-[#F8F9FA] border border-gray-200 focus:border-[#6941C6] focus:bg-white focus:outline-none p-3.5 text-sm leading-relaxed text-gray-800 placeholder:text-gray-400"
+        placeholder="11/25&#10;불스스&#10;스미스머신 숄프 +5kg, 체프 +10kg&#10;컨벤셔널 데드 -25kg&#10;로우로우 원암 -4kg"
+      ></textarea>
+      <div class="mt-4 flex items-center justify-end gap-2">
+        <button onclick="closeMemoModal()" class="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-xs font-bold text-gray-600">
+          취소
+        </button>
+        <button onclick="saveMemoInput('modalMemoInput', true)" class="px-5 py-2.5 rounded-xl bg-[#6941C6] hover:bg-[#5B35B2] text-xs font-bold text-white">
+          저장하기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Single Item Edit Modal -->
+  <div id="editItemModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/35 px-4">
+    <div class="bg-white w-full max-w-[380px] rounded-3xl p-5 shadow-2xl animate-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-[#191F28]">기록 수정</h3>
+        <button onclick="closeEditItemModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 text-sm">✕</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-gray-500 mb-1">운동명</label>
+          <input id="editNameInput" type="text" class="w-full rounded-xl border border-gray-200 focus:border-[#6941C6] focus:outline-none px-3.5 py-2.5 text-sm font-semibold" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-gray-500 mb-1">부위</label>
+            <select id="editPartSelect" class="w-full rounded-xl border border-gray-200 focus:border-[#6941C6] focus:outline-none px-3 py-2.5 text-sm font-semibold bg-white">
+              <option value="하체">하체</option>
+              <option value="어깨">어깨</option>
+              <option value="가슴">가슴</option>
+              <option value="전신">전신</option>
+              <option value="등">등</option>
+              <option value="팔">팔</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-500 mb-1">중량</label>
+            <input id="editWeightInput" type="text" placeholder="+5kg" class="w-full rounded-xl border border-gray-200 focus:border-[#6941C6] focus:outline-none px-3.5 py-2.5 text-sm font-semibold" />
+          </div>
+        </div>
+      </div>
+      <div class="mt-5 flex items-center justify-between">
+        <button onclick="deleteEditingItem()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50">
+          삭제
+        </button>
+        <div class="flex items-center gap-2">
+          <button onclick="closeEditItemModal()" class="px-4 py-2 rounded-xl bg-gray-100 text-xs font-bold text-gray-600">취소</button>
+          <button onclick="confirmEditItem()" class="px-4 py-2 rounded-xl bg-[#6941C6] text-xs font-bold text-white">확인</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. EXERCISE ICON & CATEGORY MATCHER (Pastel Line-Art SVGs)
+    // =========================================================================
+    const EXERCISE_RULES = [
+      {
+        type: 'bulgarian',
+        keywords: ['불스스', '불가리안', '스플릿'],
+        part: '하체'
+      },
+      {
+        type: 'shoulder_press',
+        keywords: ['숄프', '숄더', '오버헤드', '밀프'],
+        part: '어깨'
+      },
+      {
+        type: 'chest_press',
+        keywords: ['체프', '체스트', '벤치', '가슴', '딥스', '플라이'],
+        part: '가슴'
+      },
+      {
+        type: 'deadlift',
+        keywords: ['데드', '컨벤셔널', '컨데', '루마니안'],
+        part: '전신'
+      },
+      {
+        type: 'one_arm_row',
+        keywords: ['로우', '원암', '랫풀', '풀업', '등'],
+        part: '등'
+      },
+      {
+        type: 'squat',
+        keywords: ['스쿼트', '레그', '런지', '하체'],
+        part: '하체'
+      }
+    ];
+
+    function detectExerciseMeta(name) {
+      const normalized = name.replace(/\s+/g, '').toLowerCase();
+      for (const rule of EXERCISE_RULES) {
+        if (rule.keywords.some(k => normalized.includes(k))) {
+          return { type: rule.type, part: rule.part };
+        }
+      }
+      return { type: 'default', part: '전신' };
+    }
+
+    /**
+     * Minimal pastel rounded-square icon matching the screenshot style
+     */
+    function renderPastelIcon(type, part) {
+      const paletteByPart = {
+        '가슴': { bg: '#F4E5DF', stroke: '#A66E58' },
+        '전신': { bg: '#F3ECE0', stroke: '#A68854' },
+        '등':   { bg: '#E3EAF6', stroke: '#5C76A8' },
+        '하체': { bg: '#F6E7DC', stroke: '#B8724B' },
+        '어깨': { bg: '#E4EFF4', stroke: '#548299' },
+        '팔':   { bg: '#ECE6F6', stroke: '#7B61A8' }
+      };
+
+      const { bg, stroke } = paletteByPart[part] || { bg: '#ECEEF2', stroke: '#68707E' };
+
+      let paths = '';
+      switch (type) {
+        case 'chest_press':
+          // Minimal seated chest press line art
+          paths = `
+            <path d="M13 13v15h12" />
+            <path d="M19 28v4M24 28v4" />
+            <circle cx="17.5" cy="18" r="2" fill="${stroke}" stroke="none"/>
+            <path d="M17.5 21v5h6l2 5" />
+            <path d="M18 22.5h9M27 16v11" />
+          `;
+          break;
+        case 'deadlift':
+          // Minimal barbell + lifting figure line art
+          paths = `
+            <line x1="10" y1="23" x2="34" y2="23" />
+            <line x1="13" y1="18" x2="13" y2="28" />
+            <line x1="16" y1="20" x2="16" y2="26" />
+            <line x1="31" y1="18" x2="31" y2="28" />
+            <line x1="28" y1="20" x2="28" y2="26" />
+            <circle cx="22" cy="15.5" r="2" fill="${stroke}" stroke="none"/>
+            <path d="M22 18l-2 5-2 6M22 18l2 5 2 6M20 20l-2 3M24 20l2 3" />
+          `;
+          break;
+        case 'one_arm_row':
+          // Minimal bench + one-arm row pulling line art
+          paths = `
+            <path d="M12 27h10M14 27v4M20 27v4" />
+            <circle cx="17" cy="18" r="2" fill="${stroke}" stroke="none"/>
+            <path d="M18 20l5 3 4 8M18 20l-2 7" />
+            <path d="M21 21l5-5v8" />
+            <line x1="24" y1="24" x2="28" y2="24" />
+          `;
+          break;
+        case 'bulgarian':
+          // Minimal split squat with rear bench
+          paths = `
+            <path d="M27 25h6M30 25v6" />
+            <circle cx="19" cy="14.5" r="2" fill="${stroke}" stroke="none"/>
+            <path d="M19 17.5v6l-4 3v5M19 23.5l5 2.5 5-1" />
+          `;
+          break;
+        case 'shoulder_press':
+          // Minimal Smith/overhead press line art
+          paths = `
+            <line x1="12" y1="14" x2="32" y2="14" />
+            <line x1="14" y1="11" x2="14" y2="17" />
+            <line x1="30" y1="11" x2="30" y2="17" />
+            <circle cx="22" cy="19.5" r="2" fill="${stroke}" stroke="none"/>
+            <path d="M22 22.5v6M17 28.5h10M22 28.5v3" />
+            <path d="M19 23l-2-4v-5M25 23l2-4v-5" />
+          `;
+          break;
+        default:
+          // Minimal dumbbell icon
+          paths = `
+            <line x1="15" y1="22" x2="29" y2="22" />
+            <rect x="12" y="17" width="3" height="10" rx="1.2" />
+            <rect x="29" y="17" width="3" height="10" rx="1.2" />
+          `;
+      }
+
+      return `
+        <div class="w-12 h-12 rounded-[14px] flex items-center justify-center shrink-0" style="background-color: ${bg};">
+          <svg class="w-7 h-7" viewBox="0 0 44 44" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            ${paths}
+          </svg>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 2. STATE & DEFAULT DATA (2026-11-25)
+    // =========================================================================
+    const STORAGE_KEY = 'fitlog_minimal_v2';
+
+    const DEFAULT_MEMO = `11/25
+불스스
+스미스머신 숄프 +5kg, 체프 +10kg
+컨벤셔널 데드 -25kg
+로우로우 원암 -4kg`;
+
+    let state = {
+      viewYear: 2026,
+      viewMonth: 11, // 1-based (11 = November)
+      selectedDateKey: '2026-11-25',
+      recordsByDate: {},
+      editingItemId: null
+    };
+
+    function formatDateKey(year, month, day) {
+      return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+
+    function parseDateKey(dateKey) {
+      const [y, m, d] = dateKey.split('-').map(Number);
+      return { year: y, month: m, day: d };
+    }
+
+    // =========================================================================
+    // 3. TEXT PARSER
+    // =========================================================================
+    function parseWorkoutText(rawText, fallbackDateKey) {
+      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      let currentKey = fallbackDateKey;
+      const resultMap = {}; // dateKey -> array of items
+
+      const dateRegex = /^(?:(\d{4})[.\-/년]\s*)?(\d{1,2})\s*[./\-월]\s*(\d{1,2})\s*일?$/;
+
+      for (const line of lines) {
+        const dMatch = line.match(dateRegex);
+        if (dMatch) {
+          const year = dMatch[1] ? Number(dMatch[1]) : state.viewYear;
+          const month = Number(dMatch[2]);
+          const day = Number(dMatch[3]);
+          currentKey = formatDateKey(year, month, day);
+          continue;
+        }
+
+        // Split comma-separated items on a single line
+        const segments = line.split(/[,]+/).map(s => s.trim()).filter(Boolean);
+        for (const seg of segments) {
+          const weightMatch = seg.match(/([+-]?\s*\d+(?:\.\d+)?\s*(?:kg|킬로|lb|장|회|세트)?)$/i);
+          let name = seg;
+          let weight = '';
+
+          if (weightMatch && weightMatch[1] && seg.length > weightMatch[1].length) {
+            weight = weightMatch[1].replace(/\s+/g, '');
+            if (/^[+-]?\d+(?:\.\d+)?$/.test(weight)) {
+              weight += 'kg';
+            }
+            name = seg.slice(0, weightMatch.index).trim();
+          }
+
+          if (!name) continue;
+          const meta = detectExerciseMeta(name);
+
+          if (!resultMap[currentKey]) resultMap[currentKey] = [];
+          resultMap[currentKey].push({
+            id: 'w_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+            name,
+            part: meta.part,
+            iconType: meta.type,
+            weight
+          });
+        }
+      }
+
+      return resultMap;
+    }
+
+    // =========================================================================
+    // 4. STORAGE & INITIALIZATION
+    // =========================================================================
+    function loadState() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (parsed && typeof parsed === 'object') {
+            state.recordsByDate = parsed;
+            return;
+          }
+        } catch (e) {}
+      }
+      // Load default 2026-11-25 records
+      state.recordsByDate = parseWorkoutText(DEFAULT_MEMO, '2026-11-25');
+      persistState();
+    }
+
+    function persistState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.recordsByDate));
+    }
+
+    function showToast(text) {
+      const el = document.getElementById('toast');
+      document.getElementById('toastText').textContent = text;
+      el.classList.remove('opacity-0', 'translate-y-2');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        el.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    // =========================================================================
+    // 5. CALENDAR RENDERING & INTERACTION
+    // =========================================================================
+    function changeMonth(delta) {
+      let m = state.viewMonth + delta;
+      let y = state.viewYear;
+      if (m < 1) {
+        m = 12;
+        y -= 1;
+      } else if (m > 12) {
+        m = 1;
+        y += 1;
+      }
+      state.viewYear = y;
+      state.viewMonth = m;
+      renderCalendar();
+    }
+
+    function selectDate(dateKey) {
+      state.selectedDateKey = dateKey;
+      renderCalendar();
+      renderWorkoutList();
+    }
+
+    function renderCalendar() {
+      const label = document.getElementById('calendarMonthLabel');
+      const grid = document.getElementById('calendarGrid');
+
+      label.textContent = `${state.viewYear}년 ${state.viewMonth}월`;
+
+      const firstDayOfWeek = new Date(state.viewYear, state.viewMonth - 1, 1).getDay(); // 0 (Sun) - 6 (Sat)
+      const daysInMonth = new Date(state.viewYear, state.viewMonth, 0).getDate();
+
+      let cellsHtml = '';
+
+      // Leading empty cells
+      for (let i = 0; i < firstDayOfWeek; i++) {
+        cellsHtml += `<div class="h-11"></div>`;
+      }
+
+      // Day buttons
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateKey = formatDateKey(state.viewYear, state.viewMonth, day);
+        const isSelected = state.selectedDateKey === dateKey;
+        const hasRecords = Array.isArray(state.recordsByDate[dateKey]) && state.recordsByDate[dateKey].length > 0;
+
+        if (isSelected) {
+          cellsHtml += `
+            <div class="flex items-center justify-center">
+              <button
+                onclick="selectDate('${dateKey}')"
+                class="w-11 h-11 rounded-[14px] bg-[#6941C6] text-white font-semibold text-sm flex flex-col items-center justify-center relative shadow-xs transition"
+              >
+                <span>${day}</span>
+                ${hasRecords ? `<span class="w-1 h-1 rounded-full bg-white mt-0.5"></span>` : `<span class="w-1 h-1 mt-0.5"></span>`}
+              </button>
+            </div>
+          `;
+        } else {
+          cellsHtml += `
+            <div class="flex items-center justify-center">
+              <button
+                onclick="selectDate('${dateKey}')"
+                class="w-11 h-11 rounded-[14px] hover:bg-gray-100 active:bg-gray-200 text-[#191F28] font-medium text-sm flex flex-col items-center justify-center relative transition"
+              >
+                <span>${day}</span>
+                ${hasRecords ? `<span class="w-1 h-1 rounded-full bg-[#6941C6] mt-0.5"></span>` : `<span class="w-1 h-1 mt-0.5"></span>`}
+              </button>
+            </div>
+          `;
+        }
+      }
+
+      grid.innerHTML = cellsHtml;
+    }
+
+    // =========================================================================
+    // 6. WORKOUT LIST RENDERING
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderWorkoutList() {
+      const listContainer = document.getElementById('workoutListCard');
+      const titleEl = document.getElementById('selectedDateTitle');
+      const countBadge = document.getElementById('itemCountBadge');
+
+      const { month, day } = parseDateKey(state.selectedDateKey);
+      titleEl.textContent = `${month}월 ${day}일 기록`;
+
+      const items = state.recordsByDate[state.selectedDateKey] || [];
+      countBadge.textContent = `${items.length}개`;
+
+      if (items.length === 0) {
+        listContainer.innerHTML = `
+          <div class="py-11 px-4 text-center">
+            <p class="text-sm font-semibold text-gray-500 mb-1">기록된 운동이 없어요</p>
+            <p class="text-xs text-gray-400">아래 메모 입력창이나 + 버튼으로 기록을 추가해 보세요</p>
+          </div>
+        `;
+        return;
+      }
+
+      listContainer.innerHTML = items.map(item => `
+        <div
+          onclick="openEditItemModal('${item.id}')"
+          class="px-4 py-3.5 flex items-center justify-between gap-3.5 hover:bg-gray-50/80 active:bg-gray-100/70 transition cursor-pointer"
+        >
+          <!-- Left: Pastel Icon Box -->
+          ${renderPastelIcon(item.iconType, item.part)}
+
+          <!-- Center: Exercise Name + Part -->
+          <div class="min-w-0 flex-1">
+            <div class="text-[15px] font-bold text-[#191F28] truncate">
+              ${escapeHtml(item.name)}
+            </div>
+            <div class="text-xs font-medium text-gray-400 mt-0.5">
+              ${escapeHtml(item.part)}
+            </div>
+          </div>
+
+          <!-- Right: Soft Purple Weight Pill -->
+          ${item.weight ? `
+            <div class="shrink-0 px-3 py-1.5 rounded-[10px] bg-[#F3EFFE] text-[#6941C6] text-xs font-bold tracking-tight">
+              ${escapeHtml(item.weight)}
+            </div>
+          ` : `
+            <div class="shrink-0 px-2.5 py-1 rounded-[10px] bg-gray-100 text-gray-400 text-xs font-semibold">
+              완료
+            </div>
+          `}
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 7. INPUT & MODAL HANDLERS
+    // =========================================================================
+    function fillSampleText() {
+      const el = document.getElementById('quickMemoInput');
+      el.value = DEFAULT_MEMO;
+      el.focus();
+    }
+
+    function resetToDefault() {
+      state.recordsByDate = parseWorkoutText(DEFAULT_MEMO, '2026-11-25');
+      state.viewYear = 2026;
+      state.viewMonth = 11;
+      state.selectedDateKey = '2026-11-25';
+      persistState();
+      renderCalendar();
+      renderWorkoutList();
+      showToast('11월 25일 기본 기록으로 초기화했어요');
+    }
+
+    function saveMemoInput(textareaId, closeAfter = false) {
+      const textarea = document.getElementById(textareaId);
+      const text = textarea.value.trim();
+      if (!text) {
+        showToast('운동 내용을 입력해주세요');
+        textarea.focus();
+        return;
+      }
+
+      const parsedMap = parseWorkoutText(text, state.selectedDateKey);
+      const dateKeys = Object.keys(parsedMap);
+
+      if (dateKeys.length === 0) {
+        showToast('인식된 운동 기록이 없습니다');
+        return;
+      }
+
+      let addedCount = 0;
+      for (const dk of dateKeys) {
+        if (!state.recordsByDate[dk]) {
+          state.recordsByDate[dk] = [];
+        }
+        state.recordsByDate[dk].push(...parsedMap[dk]);
+        addedCount += parsedMap[dk].length;
+      }
+
+      // Jump calendar to the last parsed date
+      const latestDateKey = dateKeys[dateKeys.length - 1];
+      const { year, month } = parseDateKey(latestDateKey);
+      state.viewYear = year;
+      state.viewMonth = month;
+      state.selectedDateKey = latestDateKey;
+
+      persistState();
+      textarea.value = '';
+      if (closeAfter) closeMemoModal();
+
+      renderCalendar();
+      renderWorkoutList();
+      showToast(`${addedCount}개 운동이 기록되었어요`);
+    }
+
+    function openMemoModal() {
+      const { month, day } = parseDateKey(state.selectedDateKey);
+      document.getElementById('modalTargetDateText').textContent = `${month}/${day}`;
+      const modal = document.getElementById('memoModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('modalMemoInput').focus(), 50);
+    }
+
+    function closeMemoModal() {
+      const modal = document.getElementById('memoModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openEditItemModal(itemId) {
+      const items = state.recordsByDate[state.selectedDateKey] || [];
+      const target = items.find(i => i.id === itemId);
+      if (!target) return;
+
+      state.editingItemId = itemId;
+      document.getElementById('editNameInput').value = target.name;
+      document.getElementById('editPartSelect').value = target.part;
+      document.getElementById('editWeightInput').value = target.weight || '';
+
+      const modal = document.getElementById('editItemModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeEditItemModal() {
+      const modal = document.getElementById('editItemModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      state.editingItemId = null;
+    }
+
+    function confirmEditItem() {
+      if (!state.editingItemId) return;
+      const newName = document.getElementById('editNameInput').value.trim();
+      const newPart = document.getElementById('editPartSelect').value;
+      const newWeight = document.getElementById('editWeightInput').value.trim();
+
+      if (!newName) {
+        showToast('운동명을 입력해주세요');
+        return;
+      }
+
+      const items = state.recordsByDate[state.selectedDateKey] || [];
+      const meta = detectExerciseMeta(newName);
+
+      state.recordsByDate[state.selectedDateKey] = items.map(item => {
+        if (item.id === state.editingItemId) {
+          return {
+            ...item,
+            name: newName,
+            part: newPart,
+            iconType: meta.type !== 'default' ? meta.type : item.iconType,
+            weight: newWeight
+          };
+        }
+        return item;
+      });
+
+      persistState();
+      closeEditItemModal();
+      renderWorkoutList();
+      showToast('수정되었습니다');
+    }
+
+    function deleteEditingItem() {
+      if (!state.editingItemId) return;
+      const items = state.recordsByDate[state.selectedDateKey] || [];
+      state.recordsByDate[state.selectedDateKey] = items.filter(i => i.id !== state.editingItemId);
+
+      if (state.recordsByDate[state.selectedDateKey].length === 0) {
+        delete state.recordsByDate[state.selectedDateKey];
+      }
+
+      persistState();
+      closeEditItemModal();
+      renderCalendar();
+      renderWorkoutList();
+      showToast('삭제되었습니다');
+    }
+
+    // Boot
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderCalendar();
+      renderWorkoutList();
+    });
+  </script>
+</body>
+</html>
